@@ -357,6 +357,7 @@ public struct AppInfoPopoverView<Trailing: View>: View {
     @Default(.silentUpdates) private var silentUpdates
     @Default(.updateCheckInterval) private var updateCheckInterval
     @Default(.updateChannel) private var updateChannel
+    @Default(.gentleUpdateReminders) private var gentleUpdateReminders
 
     private let appName: String
     private let pro: LowtechPro?
@@ -389,6 +390,12 @@ public struct AppInfoPopoverView<Trailing: View>: View {
         case .notify: String(localized: "Check and notify", table: "Lowtech")
         case .install: String(localized: "Install silently", table: "Lowtech")
         }
+    }
+
+    private var reminderTitle: String {
+        gentleUpdateReminders
+            ? String(localized: "Gentle", table: "Lowtech", comment: "Update reminder: a small notice inside the app")
+            : String(localized: "Dialog", table: "Lowtech", comment: "Update reminder: the update window comes forward")
     }
 
     private var intervalTitle: String {
@@ -475,6 +482,21 @@ public struct AppInfoPopoverView<Trailing: View>: View {
             }
             .font(.system(size: 12, weight: .medium))
         }
+
+        row(String(localized: "Update reminder", table: "Lowtech")) {
+            pillMenu(reminderTitle) {
+                Picker(String(localized: "Update reminder", table: "Lowtech"), selection: $gentleUpdateReminders) {
+                    Text("Gentle", tableName: "Lowtech", comment: "Update reminder: a small notice inside the app").tag(true)
+                    Text("Dialog", tableName: "Lowtech", comment: "Update reminder: the update window comes forward").tag(false)
+                }
+                .labelsHidden()
+                .pickerStyle(.inline)
+            }
+            .font(.system(size: 12, weight: .medium))
+        }
+        // Only Check and notify shows a reminder: Install silently installs without asking.
+        .opacity(checkForUpdates && !silentUpdates ? 1 : 0.4)
+        .disabled(!checkForUpdates || silentUpdates)
 
         Divider().opacity(0.6)
 

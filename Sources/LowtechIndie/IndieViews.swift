@@ -73,6 +73,21 @@ public struct VersionView: View {
                 .fixedSize()
                 .font(.system(size: 11, weight: .semibold))
             }
+            HStack(spacing: 3) {
+                Text("Update reminder", tableName: "Lowtech")
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                Spacer()
+
+                Picker(String(localized: "Update reminder", table: "Lowtech"), selection: $gentleUpdateReminders) {
+                    Text("Gentle", tableName: "Lowtech", comment: "Update reminder: a small notice inside the app").tag(true)
+                    Text("Dialog", tableName: "Lowtech", comment: "Update reminder: the update window comes forward").tag(false)
+                }
+                .labelsHidden()
+                .fixedSize()
+                .font(.system(size: 11, weight: .semibold))
+            }
+            .opacity(checkForUpdates ? 1 : 0.4)
+            .disabled(!checkForUpdates)
         }
         .foregroundColor(.secondary)
         .padding(.horizontal, 8)
@@ -85,6 +100,7 @@ public struct VersionView: View {
 
     @Default(.checkForUpdates) var checkForUpdates
     @Default(.updateCheckInterval) var updateCheckInterval
+    @Default(.gentleUpdateReminders) var gentleUpdateReminders
 
     /// Never turns the automatic checks off and keeps the last interval, so Sparkle never reads an interval of 0.
     private var intervalSelection: Binding<Int> {
@@ -172,6 +188,18 @@ public struct UpdatesView: View {
                 }
             }
 
+            row(String(localized: "Update reminder", table: "Lowtech")) {
+                Picker(String(localized: "Update reminder", table: "Lowtech"), selection: $gentleUpdateReminders) {
+                    Text("Gentle", tableName: "Lowtech", comment: "Update reminder: a small notice inside the app").tag(true)
+                    Text("Dialog", tableName: "Lowtech", comment: "Update reminder: the update window comes forward").tag(false)
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            // Only Check and notify shows a reminder: Install silently installs without asking.
+            .opacity(checkForUpdates && !silentUpdates ? 1 : 0.4)
+            .disabled(!checkForUpdates || silentUpdates)
+
             if showChannel {
                 row(String(localized: "Update channel", table: "Lowtech")) {
                     Picker(String(localized: "Update channel", table: "Lowtech"), selection: $updateChannel) {
@@ -197,6 +225,7 @@ public struct UpdatesView: View {
     @Default(.silentUpdates) var silentUpdates
     @Default(.updateCheckInterval) var updateCheckInterval
     @Default(.updateChannel) var updateChannel
+    @Default(.gentleUpdateReminders) var gentleUpdateReminders
 
     @Environment(\.openURL) private var openURL
 

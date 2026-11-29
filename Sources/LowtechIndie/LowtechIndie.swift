@@ -27,6 +27,9 @@ public extension Defaults.Keys {
     static let checkForUpdates = Key<Bool>("SUEnableAutomaticChecks", default: true)
     static let updateCheckInterval = Key<Int>("SUScheduledCheckInterval", default: 86400)
     static let updateChannel = Key<UpdateChannel>("updateChannel", default: .release)
+    /// Off: a scheduled check that finds an update brings Sparkle's update window forward
+    /// instead of showing the app's own small reminder.
+    static let gentleUpdateReminders = Key<Bool>("gentleUpdateReminders", default: true)
 }
 
 /// Sparkle allowed channels computed from the current `Defaults[.updateChannel]`.
@@ -73,6 +76,15 @@ open class LowtechIndieAppDelegate: LowtechAppDelegate, SPUUpdaterDelegate, SPUS
         // We will ignore updates that the user driver will handle showing
         // This includes user initiated (non-scheduled) updates
         guard !handleShowingUpdate else {
+            return
+        }
+
+        // With gentle reminders off, bring Sparkle's update window forward right away, the way a click on the
+        // gentle reminder does (`checkForUpdates` during a scheduled session shows its alert in focus).
+        guard Defaults[.gentleUpdateReminders] else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.updateController.checkForUpdates(nil)
+            }
             return
         }
 

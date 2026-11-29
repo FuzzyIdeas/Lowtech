@@ -124,6 +124,9 @@
     "Daily" : {
 
     },
+    "Dialog" : {
+      "comment" : "Update reminder: the update window comes forward"
+    },
     "Edit" : {
 
     },
@@ -144,6 +147,9 @@
     },
     "Fn" : {
       "comment" : "Keyboard key name"
+    },
+    "Gentle" : {
+      "comment" : "Update reminder: a small notice inside the app"
     },
     "Hourly" : {
 
@@ -342,6 +348,9 @@
 
     },
     "Update channel" : {
+
+    },
+    "Update reminder" : {
 
     },
     "Updates" : {
