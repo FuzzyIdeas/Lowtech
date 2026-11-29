@@ -34,7 +34,16 @@
         }
       }
     },
+    "12 hours" : {
+      "comment" : "Update check interval, after \"every\""
+    },
     "3 days" : {
+      "comment" : "Update check interval, after \"every\""
+    },
+    "3 hours" : {
+      "comment" : "Update check interval, after \"every\""
+    },
+    "6 hours" : {
       "comment" : "Update check interval, after \"every\""
     },
     "Activate" : {
@@ -121,8 +130,23 @@
     "Error" : {
 
     },
+    "Every 12 hours" : {
+
+    },
+    "Every 3 days" : {
+
+    },
+    "Every 3 hours" : {
+
+    },
+    "Every 6 hours" : {
+
+    },
     "Fn" : {
       "comment" : "Keyboard key name"
+    },
+    "Hourly" : {
+
     },
     "Install silently" : {
 
@@ -351,7 +375,10 @@
       "comment" : "Update check interval, after \"every\""
     },
     "every" : {
-      "comment" : "Before the update check interval picker: every day, 3 days or week"
+      "comment" : "Before the update check interval picker: every hour, 6 hours, day or week"
+    },
+    "hour" : {
+      "comment" : "Update check interval, after \"every\""
     },
     "inactive" : {
       "comment" : "Licence state"

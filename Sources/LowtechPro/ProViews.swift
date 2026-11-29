@@ -53,6 +53,46 @@ public struct LicenseRow: View {
 
     @ObservedObject var pro: LowtechPro
 
+    private let appName: String?
+    private let flat: Bool
+    private let accent: Color
+
+    private var resolvedAppName: String {
+        appName ?? (Bundle.main.infoDictionary?["CFBundleName"] as? String) ?? "Pro"
+    }
+
+    /// Fully licensed on this Mac (activated and not in trial).
+    private var licensed: Bool {
+        pro.productActivated && !pro.onTrial
+    }
+
+    private var licenseSeal: String {
+        if licensed {
+            return "checkmark.seal.fill"
+        }
+        return pro.onTrial ? "checkmark.seal" : "seal"
+    }
+
+    private var licenseColor: Color {
+        if licensed {
+            return .lightGreen
+        }
+        return pro.onTrial ? .peach : Color(.tertiaryLabelColor)
+    }
+
+    private var licenseStatus: String {
+        if pro.onTrial {
+            if let days = product?.trialDaysRemaining?.intValue, days > 0 {
+                // Without a translation the main bundle has no Lowtech table, so the catalog's plural forms never apply
+                return days == 1
+                    ? String(localized: "Trial, 1 day remaining", table: "Lowtech", comment: "Licence status")
+                    : String(localized: "Trial, \(days) days remaining", table: "Lowtech", comment: "Licence status. The placeholder is the number of trial days left.")
+            }
+            return String(localized: "Trial", table: "Lowtech")
+        }
+        return pro.productActivated ? String(localized: "Licensed on this Mac", table: "Lowtech") : String(localized: "Not activated", table: "Lowtech")
+    }
+
     @ViewBuilder private func styled(_ button: some View, prominent: Bool) -> some View {
         if flat {
             button
@@ -71,39 +111,6 @@ public struct LicenseRow: View {
         }
     }
 
-    private let appName: String?
-    private let flat: Bool
-    private let accent: Color
-
-    private var resolvedAppName: String {
-        appName ?? (Bundle.main.infoDictionary?["CFBundleName"] as? String) ?? "Pro"
-    }
-
-    /// Fully licensed on this Mac (activated and not in trial).
-    private var licensed: Bool { pro.productActivated && !pro.onTrial }
-
-    private var licenseSeal: String {
-        if licensed { return "checkmark.seal.fill" }
-        return pro.onTrial ? "checkmark.seal" : "seal"
-    }
-
-    private var licenseColor: Color {
-        if licensed { return .lightGreen }
-        return pro.onTrial ? .peach : Color(.tertiaryLabelColor)
-    }
-
-    private var licenseStatus: String {
-        if pro.onTrial {
-            if let days = product?.trialDaysRemaining?.intValue, days > 0 {
-                // Without a translation the main bundle has no Lowtech table, so the catalog's plural forms never apply
-                return days == 1
-                    ? String(localized: "Trial, 1 day remaining", table: "Lowtech", comment: "Licence status")
-                    : String(localized: "Trial, \(days) days remaining", table: "Lowtech", comment: "Licence status. The placeholder is the number of trial days left.")
-            }
-            return String(localized: "Trial", table: "Lowtech")
-        }
-        return pro.productActivated ? String(localized: "Licensed on this Mac", table: "Lowtech") : String(localized: "Not activated", table: "Lowtech")
-    }
 }
 
 // MARK: - LicenseAndUpdatesView
@@ -214,11 +221,21 @@ public struct AboutView: View {
 
             if websiteURL != nil || contactURL != nil || discordURL != nil || sourceURL != nil || changelogURL != nil {
                 HStack(spacing: 20) {
-                    if let websiteURL { Link(String(localized: "Website", table: "Lowtech"), destination: websiteURL) }
-                    if let contactURL { Link(String(localized: "Contact", table: "Lowtech"), destination: contactURL) }
-                    if let discordURL { Link("Discord", destination: discordURL) }
-                    if let sourceURL { Link(String(localized: "Source", table: "Lowtech", comment: "Link to the source code"), destination: sourceURL) }
-                    if let changelogURL { Link(String(localized: "Changelog", table: "Lowtech"), destination: changelogURL) }
+                    if let websiteURL {
+                        Link(String(localized: "Website", table: "Lowtech"), destination: websiteURL)
+                    }
+                    if let contactURL {
+                        Link(String(localized: "Contact", table: "Lowtech"), destination: contactURL)
+                    }
+                    if let discordURL {
+                        Link("Discord", destination: discordURL)
+                    }
+                    if let sourceURL {
+                        Link(String(localized: "Source", table: "Lowtech", comment: "Link to the source code"), destination: sourceURL)
+                    }
+                    if let changelogURL {
+                        Link(String(localized: "Changelog", table: "Lowtech"), destination: changelogURL)
+                    }
                 }
                 .underline()
                 .opacity(0.75)
@@ -353,6 +370,39 @@ public struct AppInfoPopoverView<Trailing: View>: View {
     private let accent: Color
     private let trailing: (@escaping () -> Void) -> Trailing
 
+    /// Merges `checkForUpdates` and `silentUpdates` into one Off / Check and notify / Install silently selector.
+    private var autoUpdate: Binding<AutoUpdate> {
+        Binding(
+            get: { checkForUpdates ? (silentUpdates ? .install : .notify) : .off },
+            set: { mode in
+                checkForUpdates = mode != .off
+                if mode != .off {
+                    silentUpdates = mode == .install
+                }
+            }
+        )
+    }
+
+    private var autoUpdateTitle: String {
+        switch autoUpdate.wrappedValue {
+        case .off: String(localized: "Off", table: "Lowtech")
+        case .notify: String(localized: "Check and notify", table: "Lowtech")
+        case .install: String(localized: "Install silently", table: "Lowtech")
+        }
+    }
+
+    private var intervalTitle: String {
+        switch UpdateCheckInterval(rawValue: updateCheckInterval) {
+        case .hourly: String(localized: "hour", table: "Lowtech", comment: "Update check interval, after \"every\"")
+        case .everyThreeHours: String(localized: "3 hours", table: "Lowtech", comment: "Update check interval, after \"every\"")
+        case .everySixHours: String(localized: "6 hours", table: "Lowtech", comment: "Update check interval, after \"every\"")
+        case .everyTwelveHours: String(localized: "12 hours", table: "Lowtech", comment: "Update check interval, after \"every\"")
+        case .everyThreeDays: String(localized: "3 days", table: "Lowtech", comment: "Update check interval, after \"every\"")
+        case .weekly: String(localized: "week", table: "Lowtech", comment: "Update check interval, after \"every\"")
+        default: String(localized: "day", table: "Lowtech", comment: "Update check interval, after \"every\"")
+        }
+    }
+
     private var identity: some View {
         HStack(spacing: 12) {
             if let icon = NSImage(named: NSImage.applicationIconName) {
@@ -373,6 +423,21 @@ public struct AppInfoPopoverView<Trailing: View>: View {
         .padding(.leading, 2)
     }
 
+    private var links: some View {
+        HStack(spacing: 6) {
+            linkButton(String(localized: "Website", table: "Lowtech"), websiteURL)
+            linkButton(String(localized: "Contact", table: "Lowtech"), contactURL)
+            linkButton("Discord", discordURL)
+            linkButton(String(localized: "Source", table: "Lowtech", comment: "Link to the source code"), sourceURL)
+            linkButton(String(localized: "Changelog", table: "Lowtech"), changelogURL)
+
+            Spacer()
+
+            trailing { dismiss() }
+        }
+        .font(.system(size: 11, weight: .semibold))
+    }
+
     /// The version is deliberately plain text: the Links card already carries a
     /// Changelog button, so making it a second changelog link only adds a
     /// clickable target that looks like a label.
@@ -390,9 +455,13 @@ public struct AppInfoPopoverView<Trailing: View>: View {
                 }
 
                 HStack(spacing: 6) {
-                    Text("every", tableName: "Lowtech", comment: "Before the update check interval picker: every day, 3 days or week").foregroundStyle(.secondary).fixedSize()
+                    Text("every", tableName: "Lowtech", comment: "Before the update check interval picker: every hour, 6 hours, day or week").foregroundStyle(.secondary).fixedSize()
                     pillMenu(intervalTitle) {
                         Picker(String(localized: "Check interval", table: "Lowtech"), selection: $updateCheckInterval) {
+                            Text("hour", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.hourly.rawValue)
+                            Text("3 hours", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.everyThreeHours.rawValue)
+                            Text("6 hours", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.everySixHours.rawValue)
+                            Text("12 hours", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.everyTwelveHours.rawValue)
                             Text("day", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.daily.rawValue)
                             Text("3 days", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.everyThreeDays.rawValue)
                             Text("week", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.weekly.rawValue)
@@ -434,57 +503,13 @@ public struct AppInfoPopoverView<Trailing: View>: View {
         }
     }
 
-    private var links: some View {
-        HStack(spacing: 6) {
-            linkButton(String(localized: "Website", table: "Lowtech"), websiteURL)
-            linkButton(String(localized: "Contact", table: "Lowtech"), contactURL)
-            linkButton("Discord", discordURL)
-            linkButton(String(localized: "Source", table: "Lowtech", comment: "Link to the source code"), sourceURL)
-            linkButton(String(localized: "Changelog", table: "Lowtech"), changelogURL)
-
-            Spacer()
-
-            trailing { dismiss() }
-        }
-        .font(.system(size: 11, weight: .semibold))
-    }
-
-    /// Merges `checkForUpdates` and `silentUpdates` into one Off / Check and notify / Install silently selector.
-    private var autoUpdate: Binding<AutoUpdate> {
-        Binding(
-            get: { checkForUpdates ? (silentUpdates ? .install : .notify) : .off },
-            set: { mode in
-                checkForUpdates = mode != .off
-                if mode != .off {
-                    silentUpdates = mode == .install
-                }
-            }
-        )
-    }
-
-    @ViewBuilder private func row(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+    private func row(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.secondary)
             Spacer()
             content()
-        }
-    }
-
-    private var autoUpdateTitle: String {
-        switch autoUpdate.wrappedValue {
-        case .off: String(localized: "Off", table: "Lowtech")
-        case .notify: String(localized: "Check and notify", table: "Lowtech")
-        case .install: String(localized: "Install silently", table: "Lowtech")
-        }
-    }
-
-    private var intervalTitle: String {
-        switch UpdateCheckInterval(rawValue: updateCheckInterval) {
-        case .everyThreeDays: String(localized: "3 days", table: "Lowtech", comment: "Update check interval, after \"every\"")
-        case .weekly: String(localized: "week", table: "Lowtech", comment: "Update check interval, after \"every\"")
-        default: String(localized: "day", table: "Lowtech", comment: "Update check interval, after \"every\"")
         }
     }
 
@@ -592,7 +617,9 @@ public struct LicenseView: View {
         HStack {
             Text("Licence:", tableName: "Lowtech")
                 .font(.system(size: 12, weight: .medium, design: .monospaced))
-            Text(pro.onTrial ? String(localized: "trial", table: "Lowtech", comment: "Licence state") : (pro.productActivated ? String(localized: "active", table: "Lowtech", comment: "Licence state") : String(localized: "inactive", table: "Lowtech", comment: "Licence state")))
+            Text(pro.onTrial
+                ? String(localized: "trial", table: "Lowtech", comment: "Licence state")
+                : (pro.productActivated ? String(localized: "active", table: "Lowtech", comment: "Licence state") : String(localized: "inactive", table: "Lowtech", comment: "Licence state")))
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
 
             Spacer()

@@ -4,7 +4,12 @@ import Sparkle
 
 // MARK: - UpdateCheckInterval
 
-public enum UpdateCheckInterval: Int {
+public enum UpdateCheckInterval: Int, CaseIterable {
+    // An hour is the shortest interval Sparkle accepts (SUMinimumUpdateCheckInterval).
+    case hourly = 3600
+    case everyThreeHours = 10800
+    case everySixHours = 21600
+    case everyTwelveHours = 43200
     case daily = 86400
     case everyThreeDays = 259_200
     case weekly = 604_800
@@ -53,7 +58,9 @@ open class LowtechIndieAppDelegate: LowtechAppDelegate, SPUUpdaterDelegate, SPUS
 
     public lazy var updateController = initUpdater()
 
-    public var supportsGentleScheduledUpdateReminders: Bool { true }
+    public var supportsGentleScheduledUpdateReminders: Bool {
+        true
+    }
 
     public func standardUserDriverShouldHandleShowingScheduledUpdate(_: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool {
         // If the standard user driver will show the update in immediate focus (e.g. near app launch),

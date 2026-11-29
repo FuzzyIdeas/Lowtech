@@ -58,33 +58,19 @@ public struct VersionView: View {
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                 Spacer()
 
-                Button(String(localized: "Never", table: "Lowtech")) {
-                    checkForUpdates = false
-                    updateCheckInterval = 0
+                // A menu instead of a row of buttons: seven intervals don't fit side by side in a popover.
+                Picker(String(localized: "Check automatically", table: "Lowtech"), selection: intervalSelection) {
+                    Text("Never", tableName: "Lowtech").tag(0)
+                    Text("Hourly", tableName: "Lowtech").tag(UpdateCheckInterval.hourly.rawValue)
+                    Text("Every 3 hours", tableName: "Lowtech").tag(UpdateCheckInterval.everyThreeHours.rawValue)
+                    Text("Every 6 hours", tableName: "Lowtech").tag(UpdateCheckInterval.everySixHours.rawValue)
+                    Text("Every 12 hours", tableName: "Lowtech").tag(UpdateCheckInterval.everyTwelveHours.rawValue)
+                    Text("Daily", tableName: "Lowtech").tag(UpdateCheckInterval.daily.rawValue)
+                    Text("Every 3 days", tableName: "Lowtech").tag(UpdateCheckInterval.everyThreeDays.rawValue)
+                    Text("Weekly", tableName: "Lowtech").tag(UpdateCheckInterval.weekly.rawValue)
                 }
-                .buttonStyle(PickerButton(horizontalPadding: 6, verticalPadding: 3, enumValue: updateCheckInterval, onValue: 0))
-                .font(.system(size: 11, weight: .semibold))
-                Button(String(localized: "Daily", table: "Lowtech")) {
-                    checkForUpdates = true
-                    updateCheckInterval = UpdateCheckInterval.daily.rawValue
-                }
-                .buttonStyle(PickerButton(
-                    horizontalPadding: 6,
-                    verticalPadding: 3,
-                    enumValue: updateCheckInterval,
-                    onValue: UpdateCheckInterval.daily.rawValue
-                ))
-                .font(.system(size: 11, weight: .semibold))
-                Button(String(localized: "Weekly", table: "Lowtech")) {
-                    checkForUpdates = true
-                    updateCheckInterval = UpdateCheckInterval.weekly.rawValue
-                }
-                .buttonStyle(PickerButton(
-                    horizontalPadding: 6,
-                    verticalPadding: 3,
-                    enumValue: updateCheckInterval,
-                    onValue: UpdateCheckInterval.weekly.rawValue
-                ))
+                .labelsHidden()
+                .fixedSize()
                 .font(.system(size: 11, weight: .semibold))
             }
         }
@@ -100,6 +86,18 @@ public struct VersionView: View {
     @Default(.checkForUpdates) var checkForUpdates
     @Default(.updateCheckInterval) var updateCheckInterval
 
+    /// Never turns the automatic checks off and keeps the last interval, so Sparkle never reads an interval of 0.
+    private var intervalSelection: Binding<Int> {
+        Binding(
+            get: { checkForUpdates ? updateCheckInterval : 0 },
+            set: { value in
+                checkForUpdates = value != 0
+                if value != 0 {
+                    updateCheckInterval = value
+                }
+            }
+        )
+    }
 }
 
 // MARK: - AutoUpdate
@@ -116,7 +114,7 @@ private enum AutoUpdate {
 ///
 /// - A *Version* row: a monospaced version pill plus a bordered "Check for Updates" button.
 /// - An *Automatic updates* row: a single Off / Check and notify / Install silently picker
-///   followed by an "every [day / 3 days / week]" picker that dims when updates are off.
+///   followed by an "every [hour … week]" picker that dims when updates are off.
 /// - An *Update channel* row: a segmented Release / Beta selector bound to `Defaults[.updateChannel]`.
 ///
 /// Everything is driven by Sparkle's native default keys (`SUEnableAutomaticChecks`,
@@ -156,8 +154,12 @@ public struct UpdatesView: View {
                     .fixedSize()
 
                     HStack(spacing: 6) {
-                        Text("every", tableName: "Lowtech", comment: "Before the update check interval picker: every day, 3 days or week").foregroundStyle(.secondary).fixedSize()
+                        Text("every", tableName: "Lowtech", comment: "Before the update check interval picker: every hour, 6 hours, day or week").foregroundStyle(.secondary).fixedSize()
                         Picker(String(localized: "Check interval", table: "Lowtech"), selection: $updateCheckInterval) {
+                            Text("hour", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.hourly.rawValue)
+                            Text("3 hours", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.everyThreeHours.rawValue)
+                            Text("6 hours", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.everySixHours.rawValue)
+                            Text("12 hours", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.everyTwelveHours.rawValue)
                             Text("day", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.daily.rawValue)
                             Text("3 days", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.everyThreeDays.rawValue)
                             Text("week", tableName: "Lowtech", comment: "Update check interval, after \"every\"").tag(UpdateCheckInterval.weekly.rawValue)
@@ -188,16 +190,18 @@ public struct UpdatesView: View {
         }
     }
 
-    @ViewBuilder
-    private func row(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-            Spacer()
-            content()
-        }
-    }
+    @ObservedObject var um = UM
+    @ObservedObject var updater: SPUUpdater
+
+    @Default(.checkForUpdates) var checkForUpdates
+    @Default(.silentUpdates) var silentUpdates
+    @Default(.updateCheckInterval) var updateCheckInterval
+    @Default(.updateChannel) var updateChannel
+
+    @Environment(\.openURL) private var openURL
+
+    private let showChannel: Bool
+    private let changelogURL: URL?
 
     /// Merges `checkForUpdates` and `silentUpdates` into one Off / Check and notify / Install silently selector.
     private var autoUpdate: Binding<AutoUpdate> {
@@ -212,18 +216,6 @@ public struct UpdatesView: View {
         )
     }
 
-    @ObservedObject var um = UM
-    @ObservedObject var updater: SPUUpdater
-    @Environment(\.openURL) private var openURL
-
-    private let showChannel: Bool
-    private let changelogURL: URL?
-
-    @Default(.checkForUpdates) var checkForUpdates
-    @Default(.silentUpdates) var silentUpdates
-    @Default(.updateCheckInterval) var updateCheckInterval
-    @Default(.updateChannel) var updateChannel
-
     private var versionCapsule: some View {
         Text(Bundle.main.version)
             .font(.system(size: 11, weight: .semibold, design: .monospaced))
@@ -232,6 +224,17 @@ public struct UpdatesView: View {
             .background(Capsule(style: .continuous).fill(.quaternary))
             .foregroundStyle(.secondary)
     }
+
+    private func row(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+            Spacer()
+            content()
+        }
+    }
+
 }
 
 // MARK: - SPUUpdater + ObservableObject
