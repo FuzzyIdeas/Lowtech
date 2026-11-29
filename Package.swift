@@ -31,7 +31,8 @@ let package = Package(
         // Dependencies declare other packages that this package depends on.
         .package(url: "https://github.com/sindresorhus/Defaults", from: "9.0.0"),
         .package(url: "https://github.com/apple/swift-atomics", from: "1.0.2"),
-        .package(url: "https://github.com/FuzzyIdeas/LaunchAtLogin", from: "1.2.0"),
+        // main until the next tag: the main thread no longer waits on the login items daemon there.
+        .package(url: "https://github.com/FuzzyIdeas/LaunchAtLogin", branch: "main"),
         .package(url: "https://github.com/alin23/Magnet", from: "4.2.0"),
         .package(url: "https://github.com/Clipy/Sauce", from: "2.5.2"),
         .package(url: "https://github.com/yannickl/DynamicColor", from: "5.0.1"),
