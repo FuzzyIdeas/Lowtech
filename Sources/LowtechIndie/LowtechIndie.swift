@@ -45,6 +45,10 @@ public func lowtechAllowedChannels() -> Set<String> {
 public class UpdateManager: ObservableObject {
     @Published public var newVersion: String? = nil
     @Published public var updater: SPUUpdater? = nil
+
+    /// Names of the Update reminder choices. An app sets them at launch to say where its gentle reminder appears.
+    public var gentleReminderLabel = String(localized: "Gentle", table: "Lowtech", comment: "Update reminder: a small notice inside the app")
+    public var dialogReminderLabel = String(localized: "Dialog", table: "Lowtech", comment: "Update reminder: the update window comes forward")
 }
 
 public let UM = UpdateManager()

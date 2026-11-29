@@ -394,8 +394,8 @@ public struct AppInfoPopoverView<Trailing: View>: View {
 
     private var reminderTitle: String {
         gentleUpdateReminders
-            ? String(localized: "Gentle", table: "Lowtech", comment: "Update reminder: a small notice inside the app")
-            : String(localized: "Dialog", table: "Lowtech", comment: "Update reminder: the update window comes forward")
+            ? UM.gentleReminderLabel
+            : UM.dialogReminderLabel
     }
 
     private var intervalTitle: String {
@@ -486,8 +486,8 @@ public struct AppInfoPopoverView<Trailing: View>: View {
         row(String(localized: "Update reminder", table: "Lowtech")) {
             pillMenu(reminderTitle) {
                 Picker(String(localized: "Update reminder", table: "Lowtech"), selection: $gentleUpdateReminders) {
-                    Text("Gentle", tableName: "Lowtech", comment: "Update reminder: a small notice inside the app").tag(true)
-                    Text("Dialog", tableName: "Lowtech", comment: "Update reminder: the update window comes forward").tag(false)
+                    Text(UM.gentleReminderLabel).tag(true)
+                    Text(UM.dialogReminderLabel).tag(false)
                 }
                 .labelsHidden()
                 .pickerStyle(.inline)

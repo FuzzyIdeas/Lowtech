@@ -79,8 +79,8 @@ public struct VersionView: View {
                 Spacer()
 
                 Picker(String(localized: "Update reminder", table: "Lowtech"), selection: $gentleUpdateReminders) {
-                    Text("Gentle", tableName: "Lowtech", comment: "Update reminder: a small notice inside the app").tag(true)
-                    Text("Dialog", tableName: "Lowtech", comment: "Update reminder: the update window comes forward").tag(false)
+                    Text(UM.gentleReminderLabel).tag(true)
+                    Text(UM.dialogReminderLabel).tag(false)
                 }
                 .labelsHidden()
                 .fixedSize()
@@ -190,8 +190,8 @@ public struct UpdatesView: View {
 
             row(String(localized: "Update reminder", table: "Lowtech")) {
                 Picker(String(localized: "Update reminder", table: "Lowtech"), selection: $gentleUpdateReminders) {
-                    Text("Gentle", tableName: "Lowtech", comment: "Update reminder: a small notice inside the app").tag(true)
-                    Text("Dialog", tableName: "Lowtech", comment: "Update reminder: the update window comes forward").tag(false)
+                    Text(UM.gentleReminderLabel).tag(true)
+                    Text(UM.dialogReminderLabel).tag(false)
                 }
                 .labelsHidden()
                 .fixedSize()
