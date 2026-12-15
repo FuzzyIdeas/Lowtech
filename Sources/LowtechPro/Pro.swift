@@ -234,6 +234,12 @@ open class LowtechProAppDelegate: LowtechIndieAppDelegate, PADProductDelegate, @
 
         if let window, window.isVisible {
             alert.beginSheetModal(for: window)
+            // Paddle's activation window floats above normal windows, while the sheet opens at the
+            // normal level, behind the window it belongs to. The form then turns grey with no alert in sight.
+            if alert.window.level < window.level {
+                alert.window.level = window.level
+                alert.window.orderFront(nil)
+            }
         } else {
             alert.runModal()
         }
