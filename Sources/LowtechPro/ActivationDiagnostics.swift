@@ -59,9 +59,9 @@ public enum ActivationDiagnostics {
         case 105: .refundedOrDisabled
         case -127, 144: .otherMac
         case -122, -126, 104: .activationLimit
-        // 102 is "Unable to authenticate", which the SDK names a bad API key. The app always sends the
-        // right API key, and the server answers 102 when the licence code belongs to another product of
-        // the same vendor (a Clop or Lunar code activated in rcmd), and 138 for others (a Cling code).
+        // The server answers a licence code of another product with 138 or with 102 "Unable to
+        // authenticate" (which the SDK names a bad API key): a Clop or Lunar code activated in rcmd gets
+        // 102, a Cling code gets 138. The app always sends the right API key.
         case -124, 100, 102, 138: .wrongLicence
         case -107: .unableToActivate
         default: nil
