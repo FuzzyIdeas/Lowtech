@@ -50,8 +50,8 @@ public enum ActivationDiagnostics {
         URL(string: "https://checkout.paddle.com")!,
     ]
 
-    /// Maps a raw `NSError.code` from Paddle. The SDK reports negative codes, and passes the API's
-    /// positive ones through unchanged, so both are listed.
+    /// Maps a raw `NSError.code` from Paddle. The SDK reports its own errors with negative codes, and
+    /// passes the server's positive ones through unchanged (in another error domain), so both are listed.
     public static func cause(forPaddleErrorCode code: Int) -> Cause? {
         switch code {
         case -123, 140: .expired
@@ -59,7 +59,10 @@ public enum ActivationDiagnostics {
         case 105: .refundedOrDisabled
         case -127, 144: .otherMac
         case -122, -126, 104: .activationLimit
-        case -124, 100, 138: .wrongLicence
+        // 102 is "Unable to authenticate", which the SDK names a bad API key. The app always sends the
+        // right API key, and the server answers 102 when the licence code belongs to another product of
+        // the same vendor (a Clop or Lunar code activated in rcmd), and 138 for others (a Cling code).
+        case -124, 100, 102, 138: .wrongLicence
         case -107: .unableToActivate
         default: nil
         }

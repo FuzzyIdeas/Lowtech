@@ -61,7 +61,7 @@ open class LowtechProAppDelegate: LowtechIndieAppDelegate, PADProductDelegate, @
     open func paddleDidError(_ error: Error) {
         let nsError = error as NSError
         logger.error("Paddle error \(nsError.domain) \(nsError.code): \(nsError.localizedDescription)")
-        LowtechProAppDelegate.lastPaddleErrorCode = nsError.domain == PADErrorDomain ? nsError.code : nil
+        LowtechProAppDelegate.lastPaddleErrorCode = LowtechProAppDelegate.diagnosableCode(nsError)
         guard nsError.domain == PADErrorDomain, let code = PADErrorCode(rawValue: nsError.code) else { return }
 
         switch code {
@@ -180,8 +180,16 @@ open class LowtechProAppDelegate: LowtechIndieAppDelegate, PADProductDelegate, @
     /// all when it gives up.
     static var heldPaddleErrorMessage: String?
     static var freeingActivationSlot = false
-    /// The `PADErrorDomain` code of the last error Paddle reported, nil for other domains
+    /// The code of the last error Paddle reported, from the SDK or from Paddle's server, nil for other domains
     static var lastPaddleErrorCode: Int?
+
+    /// The SDK reports its own errors in `PADErrorDomain` with negative codes, and passes the server's
+    /// errors through in `PADAPIErrorDomain` with positive codes (a licence code of another product
+    /// arrives as `com.paddle.paddleapi 102`). The codes never overlap, so both feed the diagnosis.
+    static func diagnosableCode(_ error: NSError?) -> Int? {
+        guard let error, error.domain == PADErrorDomain || error.domain == PADAPIErrorDomain else { return nil }
+        return error.code
+    }
 
     static func activationWindowController() -> PADActivateWindowController? {
         NSApp.windows.compactMap { w in w.sheets.compactMap { s in s.windowController as? PADActivateWindowController }.first }.first
@@ -302,7 +310,7 @@ open class LowtechProAppDelegate: LowtechIndieAppDelegate, PADProductDelegate, @
                         logger.error("Activating after freeing a slot failed: \(error?.localizedDescription ?? "unknown error")")
                         let nsError = error as NSError?
                         let ownMessage = nsError.flatMap { LowtechProAppDelegate.paddleErrorsWithOwnMessage.contains($0.code) ? $0.localizedDescription : nil }
-                        let code = nsError?.domain == PADErrorDomain ? nsError?.code : triggeringCode
+                        let code = LowtechProAppDelegate.diagnosableCode(nsError) ?? triggeringCode
                         self.presentActivationError(code: code, paddleTitle: nil, paddleMessage: ownMessage ?? heldMessage ?? error?.localizedDescription)
                         return
                     }
