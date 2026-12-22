@@ -83,8 +83,8 @@ let package = Package(
         // for every platform, about 2.9 GB per DerivedData folder.
         .binaryTarget(
             name: "Sentry",
-            url: "https://files.lowtechguys.com/Sentry-macOS-9.32.0.xcframework.zip",
-            checksum: "57b60f0af8f3b100379f6cf46c3279fa2225acb14b4e361282d35c8e3a3230d0"
+            url: "https://files.lowtechguys.com/Sentry-macOS-9.38.0.xcframework.zip",
+            checksum: "fd356bee77a273f7550502349a2a50fdd1a7cd610464c5ddb4bf90e763938ac2"
         ),
     ]
 )
